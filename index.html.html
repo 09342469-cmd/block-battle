@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Block Battle 2P</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 10%,#fff9a0,#ffd52d 48%,#e99a00);color:#fff;font-family:"Trebuchet MS","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:hidden}
+button,input,select{font:inherit}button{cursor:pointer}
+.top{max-width:1000px;margin:auto;padding:9px 10px 5px;display:flex;align-items:center;gap:10px}
+.banner{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:7px 11px;background:linear-gradient(#58a4ff,#1752b9);border:3px solid #111;border-radius:13px;box-shadow:0 4px #0005,inset 0 2px #fff6}
+.banner.right{flex-direction:row-reverse;text-align:right;background:linear-gradient(#ff9e46,#ce2929)}
+.avatar{width:40px;height:40px;flex:none;display:grid;place-items:center;background:#172033;border:2px solid #fff;border-radius:8px;font-size:21px}
+.name{font-size:15px;font-weight:900;text-shadow:2px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank{font-size:10px;color:#fff394;font-weight:900;text-shadow:1px 1px #000}
+.stars{display:flex;gap:2px;min-height:16px}.right .stars{justify-content:flex-end}
+.star{color:#444;font-size:14px;text-shadow:0 1px #000}.star.lit{color:#ffe600;filter:drop-shadow(0 0 4px #ff8a00);transform:scale(1.15)}
+.clockbox{min-width:135px;padding:5px 13px 7px;text-align:center;background:linear-gradient(#fff,#d8dde5);border:3px solid #111;border-radius:14px;box-shadow:0 4px #0005}
+.clocklabel{font-size:10px;letter-spacing:3px;color:#222;font-weight:900}
+.clock{font-size:31px;line-height:1;font-weight:900;color:#ffa000;-webkit-text-stroke:2px #111;text-shadow:0 3px #111;font-variant-numeric:tabular-nums}
+.clock.danger{color:#ff3030;animation:pulse .55s infinite alternate}@keyframes pulse{to{transform:scale(1.08)}}
+.tools{max-width:1000px;margin:2px auto 7px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.status{padding:5px 11px;background:#111b;border:2px solid #111;border-radius:30px;color:#fff39a;font-size:12px;font-weight:900}
+.buttons{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.btn{padding:5px 9px;background:linear-gradient(#fff,#cbd5e1);color:#111;border:2px solid #111;border-radius:8px;box-shadow:0 2px #111;font-size:12px;font-weight:900}
+.btn:active{transform:translateY(1px);box-shadow:0 1px #111}.btn.blue{background:linear-gradient(#49caff,#087bbd);color:#fff}.btn.green{background:linear-gradient(#65ed90,#159b45);color:#fff}
+select{padding:5px;background:#172033;color:#fff;border:2px solid #111;border-radius:7px;font-size:12px;font-weight:800}
+.arena{max-width:1000px;margin:auto;padding:4px 8px 12px;display:flex;justify-content:center;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.cabinet{display:flex;align-items:flex-start;padding:10px;background:linear-gradient(#596574,#242c37 30%,#10151d);border:4px solid #080a0d;border-radius:22px;box-shadow:0 9px #0005,inset 0 2px #ffffff55}
+.side{width:70px;display:flex;flex-direction:column;align-items:center;gap:7px}.side.left{margin-right:7px}.side.right{margin-left:7px}
+.label{font-size:12px;font-weight:900;letter-spacing:1px;text-shadow:2px 2px #000}
+.mini{width:65px;height:54px;display:grid;place-items:center;background:#11151d;border:3px solid #000;border-radius:9px;box-shadow:inset 0 3px 8px #000}.mini.first{height:61px;border-color:#5da8ff}.mini.small{height:45px}
+.kobadge{width:59px;height:59px;margin-top:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#d8dde3 60%,#929aa5);border:5px solid #d92929;box-shadow:0 3px #000,inset 0 0 0 2px #111}
+.kotitle{font-size:10px;color:#111;font-weight:900;line-height:1}.konum{font-size:26px;color:#d92929;font-weight:900;line-height:1;text-shadow:1px 1px #111}
+.stattitle{text-align:center;font-size:10px;line-height:1.05;font-weight:900;text-shadow:1px 2px #000}
+.sent{font-size:25px;line-height:1.1;font-weight:900;color:#ffdb26;-webkit-text-stroke:1px #000;text-shadow:0 2px #000}.combo{height:19px;font-size:11px;font-weight:900;color:#5ee7ff;text-shadow:1px 1px #000}
+.boardwrap{position:relative;display:flex;padding:3px;background:#080a0f;border:4px solid #000;border-radius:8px}
+.board{display:block;width:220px;height:440px;background:#10141b;border-radius:3px}
+.meter{position:relative;width:9px;height:440px;margin-left:4px;overflow:hidden;background:#20232a;border:1px solid #4b4f58;border-radius:4px}
+.meterfill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ff7b72,#e52222 55%,#8d1111);box-shadow:0 0 8px #f32;transition:height .12s}
+.callout{position:absolute;inset:3px 16px 3px 3px;display:flex;align-items:center;justify-content:center;pointer-events:none;text-align:center;white-space:pre-line;font-size:23px;font-weight:900;color:#fff;-webkit-text-stroke:1.5px #111;text-shadow:0 4px #111,0 0 14px #ffd900}
+.result{position:absolute;inset:3px 16px 3px 3px;z-index:8;display:none;align-items:center;justify-content:center;background:#0008;border-radius:3px;text-align:center}
+.result.show{display:flex}.resulttext{font-size:32px;font-weight:900;-webkit-text-stroke:2px #111;text-shadow:0 5px #111}.resulttext.win{color:#ffe600;filter:drop-shadow(0 0 12px #ffd000)}.resulttext.lose{color:#9cc8ff}.resulttext.draw{color:#fff}
+.footer{text-align:center;padding:0 10px 15px;color:#493300;font-size:12px;font-weight:900}.kbd{display:inline-block;padding:1px 5px;background:#111;color:#fff;border-radius:4px}
+.touch{display:none;max-width:470px;margin:0 auto 17px;padding:7px 10px;grid-template-columns:repeat(4,1fr);gap:7px;background:#2a210ddd;border:2px solid #000;border-radius:14px}
+.touch button{padding:12px 3px;background:#111e;color:#fff;border:2px solid #000;border-radius:10px;font-size:13px;font-weight:900;box-shadow:0 3px #000;touch-action:none}
+.touch button:active{background:#1769cf;transform:translateY(2px)}
+.backdrop{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:15px;background:#000a}
+.backdrop.hidden{display:none}
+.modal{width:100%;max-width:470px;max-height:94vh;overflow:auto;padding:19px;background:linear-gradient(#263248,#111722);border:4px solid #ffdb26;border-radius:18px;box-shadow:0 18px 45px #0009}
+.modal h2{margin:0 0 13px;text-align:center;color:#ffe32b;font-size:24px;text-shadow:0 3px #000}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:10px}.row label{min-width:75px;font-size:13px;font-weight:900}
+.row input{flex:1;min-width:0;padding:9px;background:#0c1422;color:#fff;border:2px solid #536177;border-radius:8px;outline:none;user-select:text;-webkit-user-select:text}
+.bigbtn{width:100%;margin-top:7px;padding:11px;border:3px solid #000;border-radius:11px;font-size:15px;font-weight:900;box-shadow:0 4px #000}
+.bigbtn:active{transform:translateY(2px);box-shadow:0 2px #000}.bigbtn:disabled{opacity:.45;cursor:not-allowed}
+.green{background:linear-gradient(#5beb87,#159b45);color:#fff}.blue{background:linear-gradient(#48c7ff,#087fc4);color:#fff}.yellow{background:linear-gradient(#ffe76a,#e7aa08);color:#111}.gray{background:linear-gradient(#7a8492,#3e4754);color:#fff}
+.roombox{margin:11px 0;padding:10px;text-align:center;background:#0b1320;border:2px dashed #ffdb26;border-radius:11px}
+.roomcode{font-size:34px;font-weight:900;letter-spacing:7px;color:#ffe338}.netstatus{min-height:22px;margin-top:10px;text-align:center;color:#8fd9ff;font-size:13px;font-weight:800}
+.help{color:#b9c4d4;font-size:12px;line-height:1.6;margin-top:9px}
+@media(max-width:900px){.arena{gap:8px}.cabinet{padding:7px}.side{width:58px}.mini{width:54px}.board{width:185px;height:370px}.meter{height:370px}.kobadge{width:52px;height:52px}.konum{font-size:22px}}
+@media(max-width:650px){body{padding-bottom:126px}.arena{flex-direction:column;align-items:center}.top{padding:6px 5px 4px;gap:4px}.banner{padding:5px 6px;gap:4px}.avatar{width:30px;height:30px;font-size:15px}.name{font-size:11px}.rank{display:none}.clockbox{min-width:100px;padding:5px 7px}.clock{font-size:23px}.star{font-size:10px}.tools{justify-content:center;padding:0 6px}.status{font-size:10px}.footer{font-size:10px}.touch{display:grid;position:fixed;z-index:30;left:0;right:0;bottom:5px}.cabinet{padding:6px}.board{width:180px;height:360px}.meter{height:360px}}
+@media(max-width:370px){.board{width:150px;height:300px}.meter{height:300px}.side{width:48px}.mini{width:45px}.kobadge{width:45px;height:45px}.side.left{margin-right:3px}.side.right{margin-left:3px}.label{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="top">
+ <div class="banner"><div class="avatar">🟦</div><div style="min-width:0"><div class="name" id="p1name">YOU</div><div class="rank">BLUE CHALLENGER</div><div class="stars" id="p1stars"></div></div></div>
+ <div class="clockbox"><div class="clocklabel">TIME</div><div class="clock" id="clock">02:00</div></div>
+ <div class="banner right"><div class="avatar">🟥</div><div style="min-width:0"><div class="name" id="p2name">AI・中手</div><div class="rank">RED CHALLENGER</div><div class="stars" id="p2stars"></div></div></div>
+</div>
+<div class="tools">
+ <div class="status" id="status">🟢 對戰中－消行攻擊對手！</div>
+ <div class="buttons">
+  <select id="difficulty" title="AI 難度"><option value="easy">AI 新手</option><option value="normal" selected>AI 中手</option><option value="hard">AI 高手</option></select>
+  <button class="btn green" id="newGame">🔄 新對戰</button>
+  <button class="btn blue" id="onlineBtn">🌐 連線</button>
+  <button class="btn" id="pauseBtn">⏸ 暫停</button>
+  <button class="btn" id="muteBtn">🔊</button>
+ </div>
+</div>
+<div class="arena">
+ <div class="cabinet">
+  <div class="side left"><div class="label">HOLD</div><div class="mini"><canvas id="p1hold" width="58" height="44"></canvas></div><div class="kobadge"><div class="kotitle">KO</div><div class="konum" id="p1ko">0</div></div><div><div class="stattitle">LINES<br>SENT</div><div class="sent" id="p1sent">0</div></div><div class="combo" id="p1combo"></div></div>
+  <div class="boardwrap"><canvas class="board" id="p1board" width="240" height="480"></canvas><div class="meter"><div class="meterfill" id="p1meter"></div></div><div class="callout" id="p1callout"></div><div class="result" id="p1result"><div class="resulttext" id="p1resulttext"></div></div></div>
+  <div class="side right"><div class="label">NEXT</div><div class="mini first"><canvas id="p1next0" width="58" height="50"></canvas></div><div class="mini small"><canvas id="p1next1" width="58" height="38"></canvas></div><div class="mini small"><canvas id="p1next2" width="58" height="38"></canvas></div><div class="mini small"><canvas id="p1next3" width="58" height="38"></canvas></div></div>
+ </div>
+ <div class="cabinet">
+  <div class="side left"><div class="label">HOLD</div><div class="mini"><canvas id="p2hold" width="58" height="44"></canvas></div><div class="kobadge"><div class="kotitle">KO</div><div class="konum" id="p2ko">0</div></div><div><div class="stattitle">LINES<br>SENT</div><div class="sent" id="p2sent">0</div></div><div class="combo" id="p2combo"></div></div>
+  <div class="boardwrap"><canvas class="board" id="p2board" width="240" height="480"></canvas><div class="meter"><div class="meterfill" id="p2meter"></div></div><div class="callout" id="p2callout"></div><div class="result" id="p2result"><div class="resulttext" id="p2resulttext"></div></div></div>
+  <div class="side right"><div class="label">NEXT</div><div class="mini first"><canvas id="p2next0" width="58" height="50"></canvas></div><div class="mini small"><canvas id="p2next1" width="58" height="38"></canvas></div><div class="mini small"><canvas id="p2next2" width="58" height="38"></canvas></div><div class="mini small"><canvas id="p2next3" width="58" height="38"></canvas></div></div>
+ </div>
+</div>
+<div class="touch">
+ <button data-a="hold">HOLD</button><button data-a="ccw">↺ 左轉</button><button data-a="cw">↻ 右轉</button><button data-a="drop">⤓ 瞬降</button>
+ <button data-a="left">◀ 左移</button><button data-a="down">▼ 下降</button><button data-a="right">▶ 右移</button><button data-a="pause">⏸ 暫停</button>
+</div>
+<div class="footer"><span class="kbd">← →</span> 移動　<span class="kbd">↓</span> 軟降　<span class="kbd">↑ / X</span> 旋轉　<span class="kbd">Z</span> 逆轉　<span class="kbd">SPACE</span> 瞬降　<span class="kbd">C</span> HOLD　<span class="kbd">P</span> 暫停</div>
+
+<div class="backdrop hidden" id="onlineModal">
+ <div class="modal">
+  <h2>🌐 線上雙人對戰</h2>
+  <div class="row"><label>你的暱稱</label><input id="nickname" maxlength="14" value="PLAYER"></div>
+  <button class="bigbtn blue" id="createRoom">建立新房間</button>
+  <div class="roombox"><div>房間號碼</div><div class="roomcode" id="roomCode">----</div><div class="help">朋友開啟同一份 HTML，輸入此房號加入</div></div>
+  <div class="row"><label>加入房號</label><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="例如 2486"></div>
+  <button class="bigbtn yellow" id="joinRoom">加入朋友的房間</button>
+  <button class="bigbtn green" id="hostStart" disabled>等待對手連線</button>
+  <div class="netstatus" id="netstatus">建立房間，或輸入朋友的房號</div>
+  <button class="bigbtn gray" id="closeOnline">關閉，返回遊戲</button>
+  <div class="help">採 WebRTC P2P 連線，僅在建立或加入房間時載入連線元件。若受到 NAT、公司或學校網路限制，可能無法配對；單人模式不受影響。</div>
+ </div>
+</div>
+<div class="backdrop hidden" id="pauseModal">
+ <div class="modal"><h2>⏸ 遊戲暫停</h2><button class="bigbtn green" id="resume">繼續遊戲</button><button class="bigbtn yellow" id="restart">重新開始</button><div class="help">消行可先抵銷紅色攻擊條。四行消除、T-Spin、Back-to-Back 與 COMBO 能送出更多垃圾行。</div></div>
+</div>
+
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const W=10,H=22,HIDE=2,CELL=24,LIMIT=120,KOMAX=5,ROOM_PREFIX="block-battle-2p-v1-";
+const COLORS={I:"#20d9ed",J:"#3977ed",L:"#ff9c27",O:"#f4dc27",S:"#55d653",T:"#b454df",Z:"#ed4555",G:"#707984"};
+const TYPES=["I","J","L","O","S","T","Z"];
+const SHAPES={
+ I:[[[0,1],[1,1],[2,1],[3,1]],[[2,0],[2,1],[2,2],[2,3]],[[0,2],[1,2],[2,2],[3,2]],[[1,0],[1,1],[1,2],[1,3]]],
+ J:[[[0,0],[0,1],[1,1],[2,1]],[[1,0],[2,0],[1,1],[1,2]],[[0,1],[1,1],[2,1],[2,2]],[[1,0],[1,1],[0,2],[1,2]]],
+ L:[[[2,0],[0,1],[1,1],[2,1]],[[1,0],[1,1],[1,2],[2,2]],[[0,1],[1,1],[2,1],[0,2]],[[0,0],[1,0],[1,1],[1,2]]],
+ O:[[[1,0],[2,0],[1,1],[2,1]],[[1,0],[2,0],[1,1],[2,1]],[[1,0],[2,0],[1,1],[2,1]],[[1,0],[2,0],[1,1],[2,1]]],
+ S:[[[1,0],[2,0],[0,1],[1,1]],[[1,0],[1,1],[2,1],[2,2]],[[1,1],[2,1],[0,2],[1,2]],[[0,0],[0,1],[1,1],[1,2]]],
+ T:[[[1,0],[0,1],[1,1],[2,1]],[[1,0],[1,1],[2,1],[1,2]],[[0,1],[1,1],[2,1],[1,2]],[[1,0],[0,1],[1,1],[1,2]]],
+ Z:[[[0,0],[1,0],[1,1],[2,1]],[[2,0],[1,1],[2,1],[1,2]],[[0,1],[1,1],[1,2],[2,2]],[[1,0],[0,1],[1,1],[0,2]]]
+};
+const empty=()=>Array.from({length:H},()=>Array(W).fill(0));
+const bag=()=>{const a=TYPES.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let state="playing",mode="ai",me=null,opp=null,left=LIMIT,last=performance.now();
+let keys={},paused=false,aiTimer=0,aiPlan=null,aiPieceId=-1;
+let peer=null,conn=null,isHost=false,room="",remoteName="對手",lastSnap=0;
+let muted=false,audio=null,peerLoading=null;
+
+function sound(freq=440,duration=.04,type="square"){
+ if(muted)return;
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type=type;o.frequency.value=freq;g.gain.value=.025;
+  o.connect(g);g.connect(audio.destination);o.start();
+  g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+duration);
+  o.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+
+class Player{
+ constructor(){
+  this.pieceId=0;this.onAttack=()=>{};this.onTopOut=()=>{};
+  this.kos=0;this.sent=0;this.lines=0;this.reset();
+ }
+ reset(){
+  this.grid=empty();this.pool=[];this.queue=[];this.hold=null;this.canHold=true;
+  this.pending=0;this.combo=-1;this.b2b=false;this.dead=false;
+  this.grav=0;this.lockTime=0;this.call="";this.callUntil=0;this.spawn();
+ }
+ fill(){while(this.queue.length<7){if(!this.pool.length)this.pool=bag();this.queue.push(this.pool.pop())}}
+ spawn(type){
+  this.fill();
+  this.active={type:type||this.queue.shift(),r:0,x:3,y:0,id:++this.pieceId};
+  this.fill();this.canHold=true;this.lastRotate=false;this.grav=0;this.lockTime=0;
+  if(this.hit(this.active))this.topOut();
+ }
+ hit(p,x=p.x,y=p.y,r=p.r){
+  for(const[dx,dy]of SHAPES[p.type][r]){
+   const X=x+dx,Y=y+dy;
+   if(X<0||X>=W||Y>=H)return true;
+   if(Y>=0&&this.grid[Y][X])return true;
+  }
+  return false;
+ }
+ move(dx,dy){
+  if(this.dead||!this.active)return false;
+  const p=this.active;
+  if(!this.hit(p,p.x+dx,p.y+dy)){
+   p.x+=dx;p.y+=dy;if(dx)this.lastRotate=false;this.lockTime=0;return true;
+  }
+  return false;
+ }
+ rotate(dir){
+  if(this.dead||!this.active)return;
+  const p=this.active,nr=(p.r+dir+4)%4;
+  const kicks=[[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1],[-1,-1],[1,-1],[0,-2]];
+  for(const[kx,ky]of kicks){
+   if(!this.hit(p,p.x+kx,p.y+ky,nr)){
+    p.x+=kx;p.y+=ky;p.r=nr;this.lastRotate=true;sound(520,.025);return;
+   }
+  }
+ }
+ holdPiece(){
+  if(this.dead||!this.active||!this.canHold)return;
+  const old=this.hold;this.hold=this.active.type;this.spawn(old||undefined);this.canHold=false;sound(350,.06);
+ }
+ soft(){if(!this.dead&&!this.move(0,1))this.lock()}
+ hard(){
+  if(this.dead||!this.active)return;
+  while(this.move(0,1));sound(145,.06);this.lock();
+ }
+ tSpin(p){
+  if(p.type!=="T"||!this.lastRotate)return false;
+  let corners=0;
+  for(const[dx,dy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){
+   const x=p.x+1+dx,y=p.y+1+dy;
+   if(x<0||x>=W||y<0||y>=H||this.grid[y][x])corners++;
+  }
+  return corners>=3;
+ }
+ receive(n){if(!this.dead&&n>0)this.pending=Math.min(40,this.pending+n)}
+ garbage(){
+  const n=Math.min(this.pending,8);this.pending-=n;
+  for(let i=0;i<n;i++){
+   if(this.grid[0].some(Boolean)){this.topOut();return}
+   this.grid.shift();const hole=Math.random()*W|0;
+   this.grid.push(Array.from({length:W},(_,x)=>x===hole?0:"G"));
+  }
+ }
+ lock(){
+  if(this.dead||!this.active)return;
+  const p=this.active,tspin=this.tSpin(p);
+  for(const[dx,dy]of SHAPES[p.type][p.r]){
+   const y=p.y+dy,x=p.x+dx;if(y>=0)this.grid[y][x]=p.type;
+  }
+  const full=[];
+  for(let y=0;y<H;y++)if(this.grid[y].every(Boolean))full.push(y);
+  const n=full.length;
+  if(n){
+   this.grid=this.grid.filter((_,y)=>!full.includes(y));
+   while(this.grid.length<H)this.grid.unshift(Array(W).fill(0));
+   this.lines+=n;
+  }
+  this.combo=n?this.combo+1:-1;
+  const difficult=n===4||tspin;
+  let attack=0;
+  if(n){
+   attack=tspin?[0,2,4,6][n]:[0,0,1,2,4][n];
+   if(difficult&&this.b2b)attack++;
+   this.b2b=difficult;
+   attack+=this.combo>0?Math.min(4,this.combo>>1):0;
+  }
+  const cancel=Math.min(this.pending,attack);
+  this.pending-=cancel;attack-=cancel;
+  if(attack>0){this.sent+=attack;this.onAttack(attack)}
+  if(n||tspin){
+   const names=["","SINGLE","DOUBLE","TRIPLE","TETRIS!"];
+   this.call=(tspin?"T-SPIN\n":"")+names[n]+(this.combo>0?"\n"+(this.combo+1)+" COMBO":"")+(this.b2b&&difficult?"\nB2B":"");
+   this.callUntil=performance.now()+900;sound(n===4?850:620,.1);
+  }
+  if(!n)this.garbage();
+  if(!this.dead&&state==="playing")this.spawn();
+ }
+ topOut(){if(this.dead)return;this.dead=true;this.onTopOut(this)}
+ update(dt){
+  if(this.dead||!this.active)return;
+  const speed=Math.max(.16,.72-(LIMIT-left)*.0045);
+  this.grav+=dt;
+  if(this.grav>=speed){this.grav=0;this.move(0,1)}
+  if(this.hit(this.active,this.active.x,this.active.y+1)){
+   this.lockTime+=dt;if(this.lockTime>.42)this.lock();
+  }else this.lockTime=0;
+ }
+}
+
+function playingStatus(){
+ $("status").textContent=mode==="online"?"🌐 P2P 線上對戰－房號 "+room:"🟢 對戰中－消行攻擊對手！";
+}
+function begin(which="ai"){
+ mode=which;state="playing";paused=false;left=LIMIT;keys={};aiPlan=null;aiPieceId=-1;aiTimer=0;
+ me=new Player();opp=new Player();me.onTopOut=topOut;opp.onTopOut=topOut;
+ if(mode==="ai"){
+  me.onAttack=n=>opp.receive(n);opp.onAttack=n=>me.receive(n);
+  $("p1name").textContent="YOU";updateAIName();$("difficulty").disabled=false;
+ }else{
+  me.onAttack=n=>send({t:"attack",n});
+  $("p1name").textContent=playerName();$("p2name").textContent=remoteName;
+  $("difficulty").disabled=true;
+ }
+ playingStatus();
+ $("pauseModal").classList.add("hidden");$("onlineModal").classList.add("hidden");
+ for(const id of["p1result","p2result"])$ (id).classList.remove("show");
+ last=performance.now();render();
+}
+function topOut(p){
+ if(state!=="playing")return;
+ if(mode==="online"){
+  if(p!==me)return;
+  opp.kos++;send({t:"ko"});sound(100,.35,"sawtooth");
+  if(opp.kos>=KOMAX){finish("lose");return}
+ }else{
+  const scorer=p===me?opp:me;scorer.kos++;
+  sound(scorer===me?900:100,.25,scorer===me?"square":"sawtooth");
+  if(scorer.kos>=KOMAX){finish(scorer===me?"win":"lose");return}
+ }
+ setTimeout(()=>{if(state==="playing"&&p.dead)p.reset()},350);
+}
+function finish(result,notify=true){
+ if(state==="ended")return;
+ state="ended";keys={};
+ if(notify&&mode==="online")send({t:"end",result:result==="win"?"lose":result==="lose"?"win":"draw"});
+ const local=result==="win"?"YOU WIN!":result==="lose"?"YOU LOSE":"DRAW";
+ const remote=result==="win"?"YOU LOSE":result==="lose"?"YOU WIN!":"DRAW";
+ showResult(1,local,result);showResult(2,remote,result==="win"?"lose":result==="lose"?"win":"draw");
+ $("status").textContent=result==="win"?"🏆 你贏了！按「新對戰」再玩一次":result==="lose"?"💥 這局落敗，按「新對戰」再挑戰":"🤝 平手！";
+ sound(result==="win"?950:130,.4,result==="win"?"square":"sawtooth");
+}
+function showResult(n,text,cls){
+ const box=$("p"+n+"result"),label=$("p"+n+"resulttext");
+ label.textContent=text;label.className="resulttext "+cls;box.classList.add("show");
+}
+function timeUp(){
+ let result="draw";
+ if(me.kos!==opp.kos)result=me.kos>opp.kos?"win":"lose";
+ else if(me.lines!==opp.lines)result=me.lines>opp.lines?"win":"lose";
+ else if(me.sent!==opp.sent)result=me.sent>opp.sent?"win":"lose";
+ finish(result);
+}
+function updateAIName(){
+ const names={easy:"新手",normal:"中手",hard:"高手"};
+ if(mode==="ai")$("p2name").textContent="AI・"+names[$("difficulty").value];
+}
+
+function chooseAI(p){
+ let best=null,bestScore=-Infinity;
+ const level=$("difficulty").value;
+ for(let r=0;r<4;r++){
+  for(let x=-3;x<W;x++){
+   let y=0;
+   if(p.hit(p.active,x,y,r))continue;
+   while(!p.hit(p.active,x,y+1,r))y++;
+   const g=p.grid.map(row=>row.slice());
+   let valid=true;
+   for(const[dx,dy]of SHAPES[p.active.type][r]){
+    const X=x+dx,Y=y+dy;
+    if(Y>=0&&X>=0&&X<W&&Y<H)g[Y][X]=p.active.type;else valid=false;
+   }
+   if(!valid)continue;
+   const cleared=g.filter(row=>row.every(Boolean)).length;
+   const board=g.filter(row=>!row.every(Boolean));
+   while(board.length<H)board.unshift(Array(W).fill(0));
+   const heights=[],tops=[];
+   let holes=0,aggregate=0;
+   for(let X=0;X<W;X++){
+    let top=H,seen=false;
+    for(let Y=0;Y<H;Y++){
+     if(board[Y][X]){if(!seen){top=Y;seen=true}}
+     else if(seen)holes++;
+    }
+    tops.push(top);heights[X]=H-top;aggregate+=H-top;
+   }
+   let bump=0;for(let X=0;X<W-1;X++)bump+=Math.abs(heights[X]-heights[X+1]);
+   const maxHeight=Math.max(...heights);
+   let score=cleared*cleared*4-aggregate*.48-holes*8.5-bump*.32-maxHeight*.22;
+   if(cleared===4)score+=8;
+   if(level==="easy")score+=Math.random()*16;
+   else if(level==="normal")score+=Math.random()*1.2;
+   if(score>bestScore){bestScore=score;best={r,x}}
+  }
+ }
+ return best||{r:0,x:3};
+}
+function updateAI(dt){
+ if(!opp||opp.dead||!opp.active)return;
+ aiTimer-=dt;
+ if(aiPieceId!==opp.active.id){aiPieceId=opp.active.id;aiPlan=chooseAI(opp);aiTimer=0}
+ if(aiTimer>0)return;
+ const delays={easy:.27,normal:.12,hard:.055};aiTimer=delays[$("difficulty").value];
+ const p=opp.active;
+ if(p.r!==aiPlan.r)opp.rotate(1);
+ else if(p.x<aiPlan.x){if(!opp.move(1,0))opp.hard()}
+ else if(p.x>aiPlan.x){if(!opp.move(-1,0))opp.hard()}
+ else opp.hard();
+}
+
+function playerName(){return($("nickname").value.trim()||"PLAYER").slice(0,14)}
+function send(data){if(conn&&conn.open)try{conn.send(data)}catch(e){}}
+function snapshot(p){
+ return{
+  grid:p.grid,active:p.active,queue:p.queue.slice(0,4),hold:p.hold,
+  pending:p.pending,kos:p.kos,sent:p.sent,lines:p.lines,combo:p.combo,dead:p.dead,
+  call:performance.now()<p.callUntil?p.call:""
+ };
+}
+function applySnapshot(p,s){
+ if(!s||!Array.isArray(s.grid))return;
+ p.grid=s.grid;p.active=s.active;p.queue=s.queue||[];p.hold=s.hold||null;
+ p.pending=s.pending||0;p.kos=s.kos||0;p.sent=s.sent||0;p.lines=s.lines||0;
+ p.combo=typeof s.combo==="number"?s.combo:-1;p.dead=!!s.dead;
+ p.call=s.call||"";p.callUntil=p.call?performance.now()+180:0;
+}
+function handleNet(data){
+ if(!data||typeof data!=="object")return;
+ if(data.t==="hello"){
+  remoteName=String(data.name||"對手").slice(0,14);
+  if(mode==="online")$("p2name").textContent=remoteName;
+ }else if(data.t==="start"&&!isHost){
+  begin("online");
+ }else if(data.t==="restart"&&isHost){
+  startOnlineMatch();
+ }else if(data.t==="attack"&&mode==="online"&&state==="playing"){
+  me.receive(Math.max(0,Math.min(20,Number(data.n)||0)));
+ }else if(data.t==="ko"&&mode==="online"&&state==="playing"){
+  me.kos++;opp.reset();
+  if(me.kos>=KOMAX)finish("win");
+ }else if(data.t==="state"&&mode==="online"){
+  applySnapshot(opp,data.p);
+ }else if(data.t==="end"){
+  finish(data.result==="win"||data.result==="lose"||data.result==="draw"?data.result:"draw",false);
+ }
+}
+function netMessage(text){$("netstatus").textContent=text}
+function closeNetwork(){
+ const c=conn;conn=null;if(c)try{c.close()}catch(e){}
+ const p=peer;peer=null;if(p)try{p.destroy()}catch(e){}
+}
+function peerError(error){
+ const messages={
+  "peer-unavailable":"找不到這個房號，請確認房主仍在等待",
+  "unavailable-id":"房號剛好被占用，請再建立一次",
+  "network":"無法連上配對服務，請檢查網路",
+  "server-error":"配對服務暫時無法使用，請稍後再試",
+  "webrtc":"瀏覽器無法建立 WebRTC 連線"
+ };
+ netMessage(messages[error&&error.type]||"連線失敗，請重試或檢查網路");
+}
+function ensurePeer(){
+ if(window.Peer)return Promise.resolve();
+ if(peerLoading)return peerLoading;
+ peerLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+  script.onload=()=>resolve();
+  script.onerror=()=>{peerLoading=null;reject(new Error("load"))};
+  document.head.appendChild(script);
+ });
+ return peerLoading;
+}
+function setupConnection(c){
+ if(conn&&conn!==c)try{conn.close()}catch(e){}
+ conn=c;
+ c.on("open",()=>{
+  if(conn!==c)return;
+  netMessage(isHost?"對手已連線！可以開始對戰":"已連線，等待房主開始");
+  $("hostStart").disabled=!isHost;
+  $("hostStart").textContent=isHost?"雙方已連線－開始對戰":"等待房主開始";
+  send({t:"hello",name:playerName()});
+ });
+ c.on("data",handleNet);
+ c.on("close",()=>{
+  if(conn!==c)return;conn=null;
+  netMessage("對手已離線");$("hostStart").disabled=true;
+  if(mode==="online"&&state==="playing"){finish("win",false);$("status").textContent="對手已離線，本局由你獲勝"}
+ });
+ c.on("error",()=>netMessage("連線發生錯誤，請重新建立或加入"));
+}
+async function createRoom(){
+ try{
+  $("createRoom").disabled=true;netMessage("正在載入連線元件…");await ensurePeer();
+  closeNetwork();isHost=true;remoteName="對手";room=String(1000+Math.random()*9000|0);
+  $("roomCode").textContent=room;$("hostStart").style.display="block";$("hostStart").disabled=true;
+  $("hostStart").textContent="等待對手連線";netMessage("正在建立房間…");
+  const p=new Peer(ROOM_PREFIX+room);peer=p;
+  p.on("open",()=>{if(peer===p)netMessage("房間已建立，請把房號 "+room+" 告訴朋友")});
+  p.on("connection",c=>{if(peer===p)setupConnection(c)});
+  p.on("error",e=>{if(peer===p)peerError(e)});
+  p.on("disconnected",()=>{if(peer===p&&(!conn||!conn.open))netMessage("配對服務中斷，請重新建立房間")});
+ }catch(e){netMessage("連線元件載入失敗，請檢查網路後再試")}
+ finally{$("createRoom").disabled=false}
+}
+async function joinRoom(){
+ const code=$("joinCode").value.replace(/\D/g,"");
+ if(!/^\d{4}$/.test(code)){netMessage("請輸入完整的 4 位房號");return}
+ try{
+  $("joinRoom").disabled=true;netMessage("正在載入連線元件…");await ensurePeer();
+  closeNetwork();isHost=false;remoteName="對手";room=code;
+  $("roomCode").textContent=room;$("hostStart").style.display="none";netMessage("正在尋找房間…");
+  const p=new Peer();peer=p;
+  p.on("open",()=>{
+   if(peer!==p)return;netMessage("正在連接房主…");
+   setupConnection(p.connect(ROOM_PREFIX+room,{reliable:true}));
+  });
+  p.on("error",e=>{if(peer===p)peerError(e)});
+ }catch(e){netMessage("連線元件載入失敗，請檢查網路後再試")}
+ finally{$("joinRoom").disabled=false}
+}
+function startOnlineMatch(){
+ if(!isHost||!conn||!conn.open)return;
+ send({t:"start"});begin("online");
+}
+function requestNewGame(){
+ if(mode==="online"&&conn&&conn.open){
+  if(isHost)startOnlineMatch();
+  else{send({t:"restart"});$("status").textContent="已請求房主重新開始…"}
+ }else begin("ai");
+}
+
+function frozen(){
+ return paused||!$("onlineModal").classList.contains("hidden")||!$("pauseModal").classList.contains("hidden");
+}
+function pauseGame(){
+ if(mode!=="ai"||state!=="playing")return;
+ paused=true;keys={};$("pauseModal").classList.remove("hidden");$("status").textContent="⏸ 遊戲暫停";
+}
+function resumeGame(){
+ paused=false;$("pauseModal").classList.add("hidden");last=performance.now();playingStatus();
+}
+function action(a){
+ if(a==="pause"){paused?resumeGame():pauseGame();return}
+ if(state!=="playing"||frozen()||!me)return;
+ if(a==="left")me.move(-1,0);
+ else if(a==="right")me.move(1,0);
+ else if(a==="down")me.soft();
+ else if(a==="cw")me.rotate(1);
+ else if(a==="ccw")me.rotate(-1);
+ else if(a==="drop")me.hard();
+ else if(a==="hold")me.holdPiece();
+}
+const controlled=["ArrowLeft","ArrowRight","ArrowDown","ArrowUp","Space","KeyZ","KeyX","KeyC","KeyP"];
+document.addEventListener("keydown",e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(controlled.includes(e.code))e.preventDefault();
+ if(e.code==="KeyP"&&!e.repeat){action("pause");return}
+ if(state!=="playing"||frozen()||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==="ArrowLeft"||e.code==="ArrowRight"||e.code==="ArrowDown"){
+  if(!keys[e.code]){
+   keys[e.code]=0;
+   action(e.code==="ArrowLeft"?"left":e.code==="ArrowRight"?"right":"down");
+  }
+ }else if(!e.repeat){
+  if(e.code==="ArrowUp"||e.code==="KeyX")action("cw");
+  else if(e.code==="KeyZ")action("ccw");
+  else if(e.code==="Space")action("drop");
+  else if(e.code==="KeyC")action("hold");
+ }
+});
+document.addEventListener("keyup",e=>{delete keys[e.code]});
+function repeatInput(dt){
+ for(const[code,a,delay]of[["ArrowLeft","left",.12],["ArrowRight","right",.12],["ArrowDown","down",.045]]){
+  if(keys[code]===undefined)continue;
+  keys[code]+=dt;
+  if(keys[code]>=delay){keys[code]=0;action(a)}
+ }
+}
+let touchTimeout=null,touchInterval=null;
+function clearTouch(){clearTimeout(touchTimeout);clearInterval(touchInterval);touchTimeout=touchInterval=null}
+document.querySelectorAll(".touch button").forEach(button=>{
+ button.addEventListener("pointerdown",e=>{
+  e.preventDefault();clearTouch();const a=button.dataset.a;action(a);
+  if(["left","right","down"].includes(a)){
+   touchTimeout=setTimeout(()=>{touchInterval=setInterval(()=>action(a),65)},190);
+  }
+ });
+ for(const event of["pointerup","pointercancel","pointerleave"])button.addEventListener(event,clearTouch);
+});
+document.querySelector(".touch").addEventListener("contextmenu",e=>e.preventDefault());
+
+$("newGame").onclick=requestNewGame;
+$("restart").onclick=()=>begin("ai");
+$("resume").onclick=resumeGame;
+$("pauseBtn").onclick=()=>action("pause");
+$("difficulty").onchange=()=>{updateAIName();aiPieceId=-1};
+$("muteBtn").onclick=()=>{muted=!muted;$("muteBtn").textContent=muted?"🔇":"🔊"};
+$("onlineBtn").onclick=()=>{
+ keys={};$("onlineModal").classList.remove("hidden");
+ if(conn&&conn.open)netMessage(isHost?"對手已連線，可開始或重新開始":"已連線，等待房主開始");
+};
+$("closeOnline").onclick=()=>{$("onlineModal").classList.add("hidden");last=performance.now()};
+$("createRoom").onclick=createRoom;
+$("joinRoom").onclick=joinRoom;
+$("hostStart").onclick=startOnlineMatch;
+$("joinCode").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,4)});
+$("nickname").addEventListener("change",()=>{
+ $("nickname").value=playerName();send({t:"hello",name:playerName()});
+ if(mode==="online")$("p1name").textContent=playerName();
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="ai"&&state==="playing"&&!paused)pauseGame()});
+
+function drawCell(ctx,x,y,size,color,alpha=1){
+ if(y<HIDE)return;
+ const px=x*size,py=(y-HIDE)*size;
+ ctx.save();ctx.globalAlpha=alpha;
+ ctx.fillStyle=color;ctx.fillRect(px+1,py+1,size-2,size-2);
+ ctx.fillStyle="rgba(255,255,255,.28)";ctx.fillRect(px+2,py+2,size-4,Math.max(3,size*.18));
+ ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(px+2,py+size-5,size-4,3);
+ ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=1.5;ctx.strokeRect(px+1,py+1,size-2,size-2);
+ ctx.restore();
+}
+function drawBoard(canvas,p){
+ const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle="#10141b";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle="#ffffff0b";ctx.lineWidth=1;
+ for(let x=1;x<W;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,480);ctx.stroke()}
+ for(let y=1;y<H-HIDE;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(240,y*CELL);ctx.stroke()}
+ if(!p)return;
+ for(let y=HIDE;y<H;y++)for(let x=0;x<W;x++)if(p.grid[y][x])drawCell(ctx,x,y,CELL,COLORS[p.grid[y][x]],p.dead?.45:1);
+ if(p.active&&!p.dead){
+  let gy=p.active.y;
+  while(!p.hit(p.active,p.active.x,gy+1,p.active.r))gy++;
+  for(const[dx,dy]of SHAPES[p.active.type][p.active.r])drawCell(ctx,p.active.x+dx,gy+dy,CELL,COLORS[p.active.type],.2);
+  for(const[dx,dy]of SHAPES[p.active.type][p.active.r])drawCell(ctx,p.active.x+dx,p.active.y+dy,CELL,COLORS[p.active.type]);
+ }
+ if(p.pending>=8){ctx.fillStyle="#ff2b2b20";ctx.fillRect(0,0,240,480)}
+}
+function drawMini(canvas,type){
+ const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);if(!type)return;
+ const cells=SHAPES[type][0],xs=cells.map(c=>c[0]),ys=cells.map(c=>c[1]);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const w=maxX-minX+1,h=maxY-minY+1,size=Math.min(15,canvas.width/(w+1),canvas.height/(h+1));
+ const ox=(canvas.width-w*size)/2-minX*size,oy=(canvas.height-h*size)/2-minY*size;
+ for(const[x,y]of cells){
+  const px=ox+x*size,py=oy+y*size;
+  ctx.fillStyle=COLORS[type];ctx.fillRect(px+1,py+1,size-2,size-2);
+  ctx.fillStyle="#ffffff55";ctx.fillRect(px+2,py+2,size-4,3);
+  ctx.strokeStyle="#0008";ctx.strokeRect(px+1,py+1,size-2,size-2);
+ }
+}
+function renderPlayer(n,p){
+ drawBoard($("p"+n+"board"),p);
+ drawMini($("p"+n+"hold"),p.hold);
+ for(let i=0;i<4;i++)drawMini($("p"+n+"next"+i),p.queue[i]);
+ $("p"+n+"ko").textContent=p.kos;$("p"+n+"sent").textContent=p.sent;
+ $("p"+n+"combo").textContent=p.combo>0?(p.combo+1)+" COMBO":"";
+ $("p"+n+"meter").style.height=Math.min(100,p.pending/12*100)+"%";
+ $("p"+n+"callout").textContent=performance.now()<p.callUntil?p.call:"";
+ $("p"+n+"stars").innerHTML=Array.from({length:KOMAX},(_,i)=>'<span class="star '+(i<p.kos?"lit":"")+'">★</span>').join("");
+}
+function render(){
+ if(!me||!opp)return;
+ renderPlayer(1,me);renderPlayer(2,opp);
+ const seconds=Math.max(0,Math.ceil(left));
+ $("clock").textContent=String(seconds/60|0).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+ $("clock").classList.toggle("danger",seconds<=10&&state==="playing");
+ $("pauseBtn").style.display=mode==="ai"?"inline-block":"none";
+}
+function loop(now){
+ const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+ if(state==="playing"&&!frozen()){
+  left=Math.max(0,left-dt);repeatInput(dt);me.update(dt);
+  if(state==="playing"&&mode==="ai"){updateAI(dt);opp.update(dt)}
+  if(state==="playing"&&left<=0)timeUp();
+ }
+ if(mode==="online"&&conn&&conn.open&&me&&now-lastSnap>80){
+  lastSnap=now;send({t:"state",p:snapshot(me)});
+ }
+ render();requestAnimationFrame(loop);
+}
+begin("ai");requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
